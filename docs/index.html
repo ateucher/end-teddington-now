@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.7.31">
+<meta name="generator" content="quarto-1.8.25">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -31,14 +31,15 @@ ul.task-list li input[type="checkbox"] {
 <meta name="quarto:offset" content="./">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-e1a5c8363afafaef2c763b6775fbf3ca.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-a14e3238c51140e99ccc48519b6ed9ce.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-ff63373b1067ca6f91cf1456aa1f00a2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <meta name="shinylive:serviceworker_dir" content=".">
 <script src="site_libs/quarto-contrib/shinylive-0.10.6/shinylive/load-shinylive-sw.js" type="module"></script>
 <script src="site_libs/quarto-contrib/shinylive-0.10.6/shinylive/run-python-blocks.js" type="module"></script>
@@ -106,13 +107,13 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>It’s been <strong>116</strong> days since the Age of the Teddington Quiz began.</p>
+<p>It’s been <strong>126</strong> days since the Age of the Teddington Quiz began.</p>
 <p>Use the tool below to compare the probabilities of different combinations of comedians and footballers that Max Rushden happened to see during his Teddington Days. Let’s end his reign of terror.</p>
 <pre class="shinylive-python" data-engine="python"><code>#| '!! shinylive warning !!': |
 #|   shinylive does not work in self-contained HTML documents.
 #|   Please set `embed-resources: false` in your metadata.
-#| standalone: true
-#| viewerHeight: 600
+# | standalone: true
+# | viewerHeight: 600
 from shiny import App, ui, render, reactive
 from pyodide.http import open_url
 import pandas as pd
@@ -120,11 +121,20 @@ import pandas as pd
 # Load data from CSV files using pyodide.http.open_url
 # Pass open_url directly to pd.read_csv as shown in the example
 # Specify delimiter explicitly to avoid parsing issues
-comedians_df = pd.read_csv(open_url('/data/comedians_probability.csv'), delimiter=',').sort_values("Probability", ascending=False).reset_index(drop=True)
-footballers_df = pd.read_csv(open_url('/data/footballers_probability.csv'), delimiter=',').sort_values("Probability", ascending=False).reset_index(drop=True)
+comedians_df = (
+    pd.read_csv(open_url("/data/comedians_probability.csv"), delimiter=",")
+    .sort_values("Probability", ascending=False)
+    .reset_index(drop=True)
+)
+footballers_df = (
+    pd.read_csv(open_url("/data/footballers_probability.csv"), delimiter=",")
+    .sort_values("Probability", ascending=False)
+    .reset_index(drop=True)
+)
 
 app_ui = ui.page_fluid(
-    ui.tags.style("""
+    ui.tags.style(
+        """
         @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital,wght@0,400;1,400&amp;display=swap');
         * {
             font-family: 'Instrument Serif', serif !important;
@@ -162,105 +172,185 @@ app_ui = ui.page_fluid(
         .table-container {
             scroll-behavior: auto;
         }
-    """),
-    ui.tags.div(
-        ui.output_ui("result"),
-        style="text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 30px; padding: 15px; background-color: rgba(255, 248, 240, 0.8); border-radius: 5px; border: 2px solid #693010;"
+        /* Autocomplete match hover effect */
+        .person-match-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #693010;
+            background-color: rgba(255, 248, 240, 0.6);
+            transition: background-color 0.2s;
+        }
+        .person-match-item:hover {
+            background-color: rgba(139, 69, 19, 0.2);
+        }
+    """
     ),
-    ui.row(
-        ui.column(6,
+    ui.navset_tab(
+        ui.nav_panel(
+            "Calculate Probability",
             ui.tags.div(
-                ui.h4("Comedians", style="text-align: center; font-family: 'Instrument Serif', serif;"),
-                ui.input_text(
-                    "comedian_search",
-                    label=None,
-                    placeholder="Search comedians...",
-                    value=""
-                ).add_class("search-box"),
-                ui.output_ui("comedians_list"),
-                class_="column-6-container"
-            )
+                ui.output_ui("result"),
+                style="text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 30px; padding: 15px; background-color: rgba(255, 248, 240, 0.8); border-radius: 5px; border: 2px solid #693010;",
+            ),
+            ui.row(
+                ui.column(
+                    6,
+                    ui.tags.div(
+                        ui.h4(
+                            "Comedians",
+                            style="text-align: center; font-family: 'Instrument Serif', serif;",
+                        ),
+                        ui.input_text(
+                            "comedian_search",
+                            label=None,
+                            placeholder="Search comedians...",
+                            value="",
+                        ).add_class("search-box"),
+                        ui.output_ui("comedians_list"),
+                        class_="column-6-container",
+                    ),
+                ),
+                ui.column(
+                    6,
+                    ui.tags.div(
+                        ui.h4(
+                            "Footballers",
+                            style="text-align: center; font-family: 'Instrument Serif', serif;",
+                        ),
+                        ui.input_text(
+                            "footballer_search",
+                            label=None,
+                            placeholder="Search footballers...",
+                            value="",
+                        ).add_class("search-box"),
+                        ui.output_ui("footballers_list"),
+                        class_="column-6-container",
+                    ),
+                ),
+            ),
         ),
-        ui.column(6,
+        ui.nav_panel(
+            "Find Pairs",
             ui.tags.div(
-                ui.h4("Footballers", style="text-align: center; font-family: 'Instrument Serif', serif;"),
-                ui.input_text(
-                    "footballer_search",
-                    label=None,
-                    placeholder="Search footballers...",
-                    value=""
-                ).add_class("search-box"),
-                ui.output_ui("footballers_list"),
-                class_="column-6-container"
-            )
-        )
+                ui.tags.h3(
+                    "Find matching comedian-footballer pairs",
+                    style="text-align: center; margin-bottom: 20px;",
+                ),
+                ui.row(
+                    ui.column(
+                        4,
+                        ui.input_numeric(
+                            "target_probability",
+                            "Target combined probability (%):",
+                            value=0.01,
+                            min=0.0001,
+                            max=100,
+                            step=0.001,
+                        ),
+                    ),
+                    ui.column(
+                        4,
+                        ui.input_radio_buttons(
+                            "person_type",
+                            "Start with:",
+                            choices={
+                                "comedian": "Comedian",
+                                "footballer": "Footballer",
+                            },
+                            selected="comedian",
+                        ),
+                    ),
+                    ui.column(4, ui.output_ui("person_selector")),
+                ),
+                ui.tags.div(ui.output_ui("pairs_result"), style="margin-top: 30px;"),
+                style="padding: 20px;",
+            ),
+        ),
     ),
-    style="padding: 20px; background-color: #f5e5ba; font-family: 'Instrument Serif', serif;"
+    style="padding: 20px; background-color: #f5e5ba; font-family: 'Instrument Serif', serif;",
 )
+
 
 def server(input, output, session):
     selected_comedian = reactive.Value(None)
     selected_footballer = reactive.Value(None)
-    
+
     # Store scroll positions in session
-    if not hasattr(session, '_comedians_scroll'):
+    if not hasattr(session, "_comedians_scroll"):
         session._comedians_scroll = 0
-    if not hasattr(session, '_footballers_scroll'):
+    if not hasattr(session, "_footballers_scroll"):
         session._footballers_scroll = 0
-    
+
     @output
     @render.ui
     def comedians_list():
         # Filter comedians based on search
         search_term = input.comedian_search().lower() if input.comedian_search() else ""
         if search_term:
-            filtered_df = comedians_df[comedians_df["Name"].str.lower().str.contains(search_term, na=False)]
+            filtered_df = comedians_df[
+                comedians_df["Name"].str.lower().str.contains(search_term, na=False)
+            ]
         else:
             filtered_df = comedians_df
-        
+
         header = ui.tags.thead(
             ui.tags.tr(
-                ui.tags.th("Name", style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);"),
-                ui.tags.th("Probability", style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);")
+                ui.tags.th(
+                    "Name",
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
+                ui.tags.th(
+                    "Probability",
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
             )
         )
-        
+
         rows = []
         for idx, row in filtered_df.iterrows():
             name = row["Name"]
             prob = row["Probability"]
             is_selected = selected_comedian() == name
-            
+
             row_style = "cursor: pointer; font-family: 'Instrument Serif', serif; "
             if is_selected:
                 row_style += "background-color: #693010; color: white;"
             else:
                 row_style += "background-color: rgba(255, 248, 240, 0.6);"
-            
+
             name_escaped = name.replace("'", "\\'")
             rows.append(
                 ui.tags.tr(
-                    ui.tags.td(name, style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;"),
-                    ui.tags.td(f"{prob*100:.2f}%", style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;"),
-                    **{"onclick": f"(function(e){{ var cont = document.getElementById('comedians-table-container'); if(cont){{ window._comediansScrollPos = cont.scrollTop; }} Shiny.setInputValue('comedian_click', '{name_escaped}', {{priority: 'event'}}); }})(event);"},
-                    style=row_style
+                    ui.tags.td(
+                        name,
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;",
+                    ),
+                    ui.tags.td(
+                        f"{prob*100:.2f}%",
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;",
+                    ),
+                    **{
+                        "onclick": f"(function(e){{ var cont = document.getElementById('comedians-table-container'); if(cont){{ window._comediansScrollPos = cont.scrollTop; }} Shiny.setInputValue('comedian_click', '{name_escaped}', {{priority: 'event'}}); }})(event);"
+                    },
+                    style=row_style,
                 )
             )
-        
+
         table = ui.tags.table(
             header,
             ui.tags.tbody(*rows),
-            style="width: 100%; border-collapse: collapse; border: 2px solid #693010; font-family: 'Instrument Serif', serif;"
+            style="width: 100%; border-collapse: collapse; border: 2px solid #693010; font-family: 'Instrument Serif', serif;",
         )
-        
+
         container = ui.tags.div(
             table,
             class_="table-container",
             id="comedians-table-container",
-            style="max-height: 400px; overflow-y: auto;"
+            style="max-height: 400px; overflow-y: auto;",
         )
         # Add script to restore scroll position after Shiny updates
-        script = ui.tags.script("""
+        script = ui.tags.script(
+            """
             (function() {
                 if (typeof window._comediansScrollPos !== 'undefined' &amp;&amp; window._comediansScrollPos !== null) {
                     var container = document.getElementById('comedians-table-container');
@@ -280,9 +370,10 @@ def server(input, output, session):
                     }
                 }
             })();
-        """)
+        """
+        )
         return ui.tags.div(container, script)
-    
+
     @reactive.Effect
     @reactive.event(input.comedian_click)
     def _():
@@ -293,60 +384,79 @@ def server(input, output, session):
                 selected_comedian.set(None)
             else:
                 selected_comedian.set(clicked_name)
-    
+
     @output
     @render.ui
     def footballers_list():
         # Filter footballers based on search
-        search_term = input.footballer_search().lower() if input.footballer_search() else ""
+        search_term = (
+            input.footballer_search().lower() if input.footballer_search() else ""
+        )
         if search_term:
-            filtered_df = footballers_df[footballers_df["Name"].str.lower().str.contains(search_term, na=False)]
+            filtered_df = footballers_df[
+                footballers_df["Name"].str.lower().str.contains(search_term, na=False)
+            ]
         else:
             filtered_df = footballers_df
-        
+
         header = ui.tags.thead(
             ui.tags.tr(
-                ui.tags.th("Name", style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);"),
-                ui.tags.th("Probability", style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);")
+                ui.tags.th(
+                    "Name",
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
+                ui.tags.th(
+                    "Probability",
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
             )
         )
-        
+
         rows = []
         for idx, row in filtered_df.iterrows():
             name = row["Name"]
             prob = row["Probability"]
             is_selected = selected_footballer() == name
-            
+
             row_style = "cursor: pointer; font-family: 'Instrument Serif', serif; "
             if is_selected:
                 row_style += "background-color: #693010; color: white;"
             else:
                 row_style += "background-color: rgba(255, 248, 240, 0.6);"
-            
+
             name_escaped = name.replace("'", "\\'")
             rows.append(
                 ui.tags.tr(
-                    ui.tags.td(name, style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;"),
-                    ui.tags.td(f"{prob*100:.2f}%", style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;"),
-                    **{"onclick": f"(function(e){{ var cont = document.getElementById('footballers-table-container'); if(cont){{ window._footballersScrollPos = cont.scrollTop; }} Shiny.setInputValue('footballer_click', '{name_escaped}', {{priority: 'event'}}); }})(event);"},
-                    style=row_style
+                    ui.tags.td(
+                        name,
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;",
+                    ),
+                    ui.tags.td(
+                        f"{prob*100:.2f}%",
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif;",
+                    ),
+                    **{
+                        "onclick": f"(function(e){{ var cont = document.getElementById('footballers-table-container'); if(cont){{ window._footballersScrollPos = cont.scrollTop; }} Shiny.setInputValue('footballer_click', '{name_escaped}', {{priority: 'event'}}); }})(event);"
+                    },
+                    style=row_style,
                 )
             )
-        
+
         table = ui.tags.table(
             header,
             ui.tags.tbody(*rows),
-            style="width: 100%; border-collapse: collapse; border: 2px solid #693010; font-family: 'Instrument Serif', serif;"
+            style="width: 100%; border-collapse: collapse; border: 2px solid #693010; font-family: 'Instrument Serif', serif;",
         )
-        
+
         container = ui.tags.div(
             table,
             class_="table-container",
             id="footballers-table-container",
-            style="max-height: 400px; overflow-y: auto;"
+            style="max-height: 400px; overflow-y: auto;",
         )
         # Add script to restore scroll position after Shiny updates
-        script = ui.tags.script("""
+        script = ui.tags.script(
+            """
             (function() {
                 if (typeof window._footballersScrollPos !== 'undefined' &amp;&amp; window._footballersScrollPos !== null) {
                     var container = document.getElementById('footballers-table-container');
@@ -366,9 +476,10 @@ def server(input, output, session):
                     }
                 }
             })();
-        """)
+        """
+        )
         return ui.tags.div(container, script)
-    
+
     @reactive.Effect
     @reactive.event(input.footballer_click)
     def _():
@@ -379,20 +490,26 @@ def server(input, output, session):
                 selected_footballer.set(None)
             else:
                 selected_footballer.set(clicked_name)
-    
+
     @output
     @render.ui
     def result():
         comedian = selected_comedian()
         footballer = selected_footballer()
-        
+
         if comedian and footballer:
-            comedian_prob = comedians_df[comedians_df["Name"] == comedian]["Probability"].values[0]
-            footballer_prob = footballers_df[footballers_df["Name"] == footballer]["Probability"].values[0]
+            comedian_prob = comedians_df[comedians_df["Name"] == comedian][
+                "Probability"
+            ].values[0]
+            footballer_prob = footballers_df[footballers_df["Name"] == footballer][
+                "Probability"
+            ].values[0]
             product = comedian_prob * footballer_prob
             return ui.tags.div(
                 f"Probability of success: {comedian_prob*100:.2f}% × {footballer_prob*100:.2f}% = ",
-                ui.tags.span(f"{product*100:.4f}%", style="color: #a60029; font-weight: bold;")
+                ui.tags.span(
+                    f"{product*100:.4f}%", style="color: #a60029; font-weight: bold;"
+                ),
             )
         elif comedian:
             return ui.tags.div(f"Selected comedian: {comedian}. Select a footballer.")
@@ -400,6 +517,286 @@ def server(input, output, session):
             return ui.tags.div(f"Selected footballer: {footballer}. Select a comedian.")
         else:
             return ui.tags.div("Select one comedian and one footballer.")
+
+    # New tab functionality - Find Pairs
+    selected_person = reactive.Value(None)
+
+    @output
+    @render.ui
+    def person_selector():
+        person_type = input.person_type()
+
+        if person_type == "comedian":
+            label = "Search and select comedian:"
+            search_id = "person_search"
+            placeholder = "Type to search comedians..."
+        else:
+            label = "Search and select footballer:"
+            search_id = "person_search"
+            placeholder = "Type to search footballers..."
+
+        current_selection = selected_person()
+        selection_display = ""
+        if current_selection:
+            selection_display = ui.tags.div(
+                f"Selected: {current_selection}",
+                ui.tags.button(
+                    "✕",
+                    onclick="Shiny.setInputValue('clear_person_selection', Math.random());",
+                    style="margin-left: 10px; padding: 2px 8px; border: 1px solid #693010; border-radius: 3px; background-color: rgba(255, 248, 240, 0.8); font-family: 'Instrument Serif', serif; cursor: pointer;"
+                ),
+                style="margin-bottom: 10px; padding: 10px; background-color: rgba(139, 69, 19, 0.1); border-radius: 5px; border: 1px solid #693010;"
+            )
+
+        return ui.tags.div(
+            ui.tags.label(label, style="font-weight: bold; display: block; margin-bottom: 5px;"),
+            selection_display,
+            ui.input_text(
+                search_id,
+                label=None,
+                placeholder=placeholder,
+                value=""
+            ).add_class("search-box"),
+            ui.output_ui("person_matches")
+        )
+
+    @output
+    @render.ui
+    def person_matches():
+        person_type = input.person_type()
+        search_term = input.person_search().lower() if input.person_search() else ""
+
+        # Don't show matches if nothing is typed or if someone is already selected
+        if not search_term:
+            return ui.tags.div()
+
+        # Filter based on person type
+        if person_type == "comedian":
+            filtered_df = comedians_df[
+                comedians_df["Name"].str.lower().str.contains(search_term, na=False)
+            ].head(10)  # Show top 10 matches
+        else:
+            filtered_df = footballers_df[
+                footballers_df["Name"].str.lower().str.contains(search_term, na=False)
+            ].head(10)  # Show top 10 matches
+
+        if len(filtered_df) == 0:
+            return ui.tags.div(
+                "No matches found",
+                style="padding: 10px; font-style: italic; color: #693010;"
+            )
+
+        # Build clickable list
+        matches = []
+        for _, row in filtered_df.iterrows():
+            name = row["Name"]
+            prob = row["Probability"]
+            name_escaped = name.replace("'", "\\'")
+
+            matches.append(
+                ui.tags.div(
+                    f"{name} ({prob*100:.2f}%)",
+                    onclick=f"Shiny.setInputValue('person_selected', '{name_escaped}', {{priority: 'event'}});",
+                    class_="person-match-item"
+                )
+            )
+
+        return ui.tags.div(
+            *matches,
+            style="border: 2px solid #693010; border-radius: 5px; max-height: 300px; overflow-y: auto; background-color: rgba(255, 248, 240, 0.9);"
+        )
+
+    @reactive.Effect
+    @reactive.event(input.person_selected)
+    def _():
+        if input.person_selected() is not None:
+            selected_person.set(input.person_selected())
+
+    @reactive.Effect
+    @reactive.event(input.clear_person_selection)
+    def _():
+        selected_person.set(None)
+
+    # Reset selection when person type changes
+    @reactive.Effect
+    @reactive.event(input.person_type)
+    def _():
+        selected_person.set(None)
+
+    # State for pagination
+    current_page = reactive.Value(1)
+    items_per_page = 20
+
+    @output
+    @render.ui
+    def pairs_result():
+        # Check if we have all required inputs
+        person_name = selected_person()
+        if person_name is None:
+            return ui.tags.div(
+                "Please select a person to find matching pairs.",
+                style="text-align: center; padding: 20px; font-size: 18px;",
+            )
+
+        target_prob = input.target_probability() / 100  # Convert from percentage
+        person_type = input.person_type()
+
+        # Get the selected person's probability
+        if person_type == "comedian":
+            person_prob = comedians_df[comedians_df["Name"] == person_name][
+                "Probability"
+            ].values[0]
+            # Find matching footballers
+            matches_df = footballers_df.copy()
+            matches_df["Combined_Probability"] = person_prob * matches_df["Probability"]
+            # Filter to exact matches (rounded to 4 decimal places)
+            matches_df["Combined_Rounded"] = (matches_df["Combined_Probability"] * 100).round(4)
+            target_rounded = round(target_prob * 100, 4)
+            matches_df = matches_df[matches_df["Combined_Rounded"] == target_rounded]
+            # Sort by descending probability
+            matches_df = matches_df.sort_values("Probability", ascending=False)
+
+            header_text = f"Footballers that combine with {person_name} (prob: {person_prob*100:.2f}%) to exactly match {target_prob*100:.4f}%:"
+            other_type = "Footballer"
+        else:
+            person_prob = footballers_df[footballers_df["Name"] == person_name][
+                "Probability"
+            ].values[0]
+            # Find matching comedians
+            matches_df = comedians_df.copy()
+            matches_df["Combined_Probability"] = person_prob * matches_df["Probability"]
+            # Filter to exact matches (rounded to 4 decimal places)
+            matches_df["Combined_Rounded"] = (matches_df["Combined_Probability"] * 100).round(4)
+            target_rounded = round(target_prob * 100, 4)
+            matches_df = matches_df[matches_df["Combined_Rounded"] == target_rounded]
+            # Sort by descending probability
+            matches_df = matches_df.sort_values("Probability", ascending=False)
+
+            header_text = f"Comedians that combine with {person_name} (prob: {person_prob*100:.2f}%) to exactly match {target_prob*100:.4f}%:"
+            other_type = "Comedian"
+
+        # Check if there are any matches
+        if len(matches_df) == 0:
+            return ui.tags.div(
+                ui.tags.h4(header_text, style="text-align: center; margin-bottom: 20px;"),
+                ui.tags.div(
+                    "No exact matches found. Try a different target probability.",
+                    style="text-align: center; padding: 40px; font-size: 18px; font-style: italic; color: #693010; background-color: rgba(255, 248, 240, 0.6); border: 2px solid #693010; border-radius: 5px;"
+                )
+            )
+
+        # Pagination
+        total_items = len(matches_df)
+        total_pages = (total_items + items_per_page - 1) // items_per_page
+        page = current_page()
+
+        # Reset to page 1 if out of bounds
+        if page &gt; total_pages:
+            current_page.set(1)
+            page = 1
+
+        start_idx = (page - 1) * items_per_page
+        end_idx = min(start_idx + items_per_page, total_items)
+        page_df = matches_df.iloc[start_idx:end_idx]
+
+        # Build the results table
+        header = ui.tags.thead(
+            ui.tags.tr(
+                ui.tags.th(
+                    other_type,
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
+                ui.tags.th(
+                    "Probability",
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
+                ui.tags.th(
+                    "Combined",
+                    style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(139, 69, 19, 0.2);",
+                ),
+            )
+        )
+
+        rows = []
+        for _, row in page_df.iterrows():
+            name = row["Name"]
+            prob = row["Probability"]
+            combined = row["Combined_Probability"]
+
+            rows.append(
+                ui.tags.tr(
+                    ui.tags.td(
+                        name,
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(255, 248, 240, 0.6);",
+                    ),
+                    ui.tags.td(
+                        f"{prob*100:.2f}%",
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(255, 248, 240, 0.6);",
+                    ),
+                    ui.tags.td(
+                        f"{combined*100:.4f}%",
+                        style="padding: 10px; border: 1px solid #693010; font-family: 'Instrument Serif', serif; background-color: rgba(255, 248, 240, 0.6);",
+                    ),
+                )
+            )
+
+        table = ui.tags.table(
+            header,
+            ui.tags.tbody(*rows),
+            style="width: 100%; border-collapse: collapse; border: 2px solid #693010; font-family: 'Instrument Serif', serif;",
+        )
+
+        # Pagination controls
+        prev_disabled = "disabled" if page == 1 else ""
+        next_disabled = "disabled" if page == total_pages else ""
+
+        pagination = ui.tags.div(
+            ui.tags.button(
+                "← Previous",
+                onclick="Shiny.setInputValue('prev_page', Math.random());",
+                disabled=prev_disabled,
+                style=f"padding: 8px 16px; margin: 5px; border: 2px solid #693010; border-radius: 5px; background-color: rgba(255, 248, 240, 0.8); font-family: 'Instrument Serif', serif; cursor: {'not-allowed' if prev_disabled else 'pointer'}; opacity: {'0.5' if prev_disabled else '1'};"
+            ),
+            ui.tags.span(
+                f"Page {page} of {total_pages} ({total_items} total)",
+                style="margin: 0 15px; font-family: 'Instrument Serif', serif;"
+            ),
+            ui.tags.button(
+                "Next →",
+                onclick="Shiny.setInputValue('next_page', Math.random());",
+                disabled=next_disabled,
+                style=f"padding: 8px 16px; margin: 5px; border: 2px solid #693010; border-radius: 5px; background-color: rgba(255, 248, 240, 0.8); font-family: 'Instrument Serif', serif; cursor: {'not-allowed' if next_disabled else 'pointer'}; opacity: {'0.5' if next_disabled else '1'};"
+            ),
+            style="text-align: center; margin-top: 20px;"
+        )
+
+        return ui.tags.div(
+            ui.tags.h4(header_text, style="text-align: center; margin-bottom: 20px;"),
+            ui.tags.div(
+                table,
+                class_="table-container",
+                style="max-height: 600px; overflow-y: auto;",
+            ),
+            pagination
+        )
+
+    @reactive.Effect
+    @reactive.event(input.prev_page)
+    def _():
+        if current_page() &gt; 1:
+            current_page.set(current_page() - 1)
+
+    @reactive.Effect
+    @reactive.event(input.next_page)
+    def _():
+        current_page.set(current_page() + 1)
+
+    # Reset page when selection changes
+    @reactive.Effect
+    @reactive.event(selected_person, input.person_type)
+    def _():
+        current_page.set(1)
+
 
 app = App(app_ui, server)</code></pre>
 <p>For more details on methodology and the full code, see the <a href="https://github.com/lindsayevanslee/end-teddington-now">GitHub repo</a>. Stats will change as the data and model are refined.</p>
@@ -459,13 +856,14 @@ app = App(app_ui, server)</code></pre>
       e.clearSelection();
     }
     const getTextToCopy = function(trigger) {
-        const codeEl = trigger.previousElementSibling.cloneNode(true);
-        for (const childEl of codeEl.children) {
-          if (isCodeAnnotation(childEl)) {
-            childEl.remove();
-          }
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
         }
-        return codeEl.innerText;
+      }
+      return codeEl.innerText;
     }
     const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
       text: getTextToCopy
